@@ -6464,27 +6464,24 @@
       | list }}\n                "
 - id: '1795896974184'
   alias: Living Room – Christmas Tree
-  description: 'Tree on when the room is occupied or the TV turns on. Tree off only
-    when presence has been clear for 10 minutes AND the TV is off.
+  description: 'Tree on when the living room or hall is occupied, or the TV turns
+    on. Tree off only when both living room and hall have been clear for 10 minutes
+    AND the TV is off.
 
     '
   triggers:
   - trigger: state
-    entity_id: binary_sensor.living_room_presence
+    entity_id:
+    - binary_sensor.living_room_presence
+    - binary_sensor.hall_motion_occupancy
+    - binary_sensor.living_room_tv_state
     to: 'on'
     id: tree_on
   - trigger: state
-    entity_id: binary_sensor.living_room_tv_state
-    to: 'on'
-    id: tree_on
-  - trigger: state
-    entity_id: binary_sensor.living_room_presence
-    to: 'off'
-    for:
-      minutes: 10
-    id: tree_off
-  - trigger: state
-    entity_id: binary_sensor.living_room_tv_state
+    entity_id:
+    - binary_sensor.living_room_presence
+    - binary_sensor.hall_motion_occupancy
+    - binary_sensor.living_room_tv_state
     to: 'off'
     for:
       minutes: 10
@@ -6507,6 +6504,11 @@
         id: tree_off
       - condition: state
         entity_id: binary_sensor.living_room_presence
+        state: 'off'
+        for:
+          minutes: 10
+      - condition: state
+        entity_id: binary_sensor.hall_motion_occupancy
         state: 'off'
         for:
           minutes: 10
