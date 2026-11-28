@@ -405,11 +405,11 @@
   description: 'Lights only. If occupancy clears, we only turn lights off when the
     TV is OFF. TV on while occupied -> dimmers only when the TV turns on. If occupancy
     turns on while TV is already on, leave lights as-is. TV off while occupied ->
-    if dark (lux) lights on; if bright do nothing. Christmas switch is controlled
-    ONLY by occupancy (if available). If occupancy clears while ceiling lights are
-    on, keep relevant living / dining lights on and re-check after 30 minutes before
-    turning them off. If occupancy returns while ceiling lights are already on, leave
-    lights as-is and do not switch to accents.
+    if dark (lux) lights on; if bright do nothing. Christmas tree is handled by a
+    separate automation. If occupancy clears while ceiling lights are on, keep relevant
+    living / dining lights on and re-check after 30 minutes before turning them off.
+    If occupancy returns while ceiling lights are already on, leave lights as-is and
+    do not switch to accents.
 
     '
   triggers:
@@ -435,29 +435,6 @@
       - light.living_room_ceiling_lights
       lr_any_on: '{{ lr_lights | select(''is_state'',''on'') | list | length > 0 }}'
       ceiling_any_on: '{{ is_state(''light.living_room_ceiling_lights'', ''on'') }}'
-  - choose:
-    - conditions:
-      - condition: template
-        value_template: '{{ states(''switch.christmas'') not in [''unknown'',''unavailable'']
-          }}'
-      - condition: state
-        entity_id: binary_sensor.living_room_presence
-        state: 'on'
-      sequence:
-      - action: switch.turn_on
-        target:
-          entity_id: switch.christmas
-    - conditions:
-      - condition: template
-        value_template: '{{ states(''switch.christmas'') not in [''unknown'',''unavailable'']
-          }}'
-      - condition: state
-        entity_id: binary_sensor.living_room_presence
-        state: 'off'
-      sequence:
-      - action: switch.turn_off
-        target:
-          entity_id: switch.christmas
   - choose:
     - conditions:
       - condition: state
@@ -6485,3 +6462,59 @@
       ''unknown'']) | list }}'
     next_q: "{{ states(next_ent).split(',') | map('trim') | reject('in', ['', 'unknown'])
       | list }}\n                "
+- id: '1795896974184'
+  alias: Living Room – Christmas Tree
+  description: 'Tree on when the room is occupied or the TV turns on. Tree off only
+    when presence has been clear for 10 minutes AND the TV is off.
+
+    '
+  triggers:
+  - trigger: state
+    entity_id: binary_sensor.living_room_presence
+    to: 'on'
+    id: tree_on
+  - trigger: state
+    entity_id: binary_sensor.living_room_tv_state
+    to: 'on'
+    id: tree_on
+  - trigger: state
+    entity_id: binary_sensor.living_room_presence
+    to: 'off'
+    for:
+      minutes: 10
+    id: tree_off
+  - trigger: state
+    entity_id: binary_sensor.living_room_tv_state
+    to: 'off'
+    for:
+      minutes: 10
+    id: tree_off
+  conditions:
+  - condition: template
+    value_template: '{{ states(''switch.christmas'') not in [''unknown'',''unavailable'']
+      }}'
+  actions:
+  - choose:
+    - conditions:
+      - condition: trigger
+        id: tree_on
+      sequence:
+      - action: switch.turn_on
+        target:
+          entity_id: switch.christmas
+    - conditions:
+      - condition: trigger
+        id: tree_off
+      - condition: state
+        entity_id: binary_sensor.living_room_presence
+        state: 'off'
+        for:
+          minutes: 10
+      - condition: state
+        entity_id: binary_sensor.living_room_tv_state
+        state: 'off'
+      sequence:
+      - action: switch.turn_off
+        target:
+          entity_id: switch.christmas
+  mode: restart
