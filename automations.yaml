@@ -6419,6 +6419,7 @@
         - action: script.vacuum_nfc
           continue_on_error: true
           data:
+            segments: '{{ queue | join('','') }}'
             cg_mode: vacuum_and_mop
       - action: input_text.set_value
         target:
@@ -6450,7 +6451,16 @@
   max: 20
   variables:
     room_map:
-      kitchen: '3'
+      dining room: '1'
+      living room: '2'
+      utility: '3'
+      kitchen: '4'
+      bathroom: '5'
+      bathroom 2: '6'
+      bedroom 1: '7'
+      bedroom 2: '8'
+      hallway: '9'
+      hallway 2: '10'
     q_ent: input_text.vacuum_room_queue
     next_ent: input_text.vacuum_next_queue
     timer_ent: timer.vacuum_room_collect
@@ -6459,9 +6469,9 @@
       }}'
     collecting: '{{ is_state(timer_ent, ''active'') }}'
     queue: '{{ states(q_ent).split('','') | map(''trim'') | reject(''in'', ['''',
-      ''unknown'']) | list }}'
-    next_q: "{{ states(next_ent).split(',') | map('trim') | reject('in', ['', 'unknown'])
-      | list }}\n                "
+      ''unknown'', ''unavailable'']) | list }}'
+    next_q: '{{ states(next_ent).split('','') | map(''trim'') | reject(''in'', ['''',
+      ''unknown'', ''unavailable'']) | list }}'
 - id: '1795896974184'
   alias: Living Room – Christmas Tree
   description: 'Tree on when the living room or hall is occupied, or the TV turns
