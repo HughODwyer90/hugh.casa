@@ -807,8 +807,9 @@ vacuum_nfc:
           - mop_after_vacuum
   variables:
     vac: vacuum.vacuum
-    seg_list: '{{ (segments | string).split('','') | map(''trim'') | reject(''eq'',
-      '''') | map(''int'') | list }}'
+    seg_list: '{% set s = segments | default('''') %} {% set items = s if (s is iterable
+      and s is not string) else (s | string).split('','') %} {{ items | map(''string'')
+      | map(''trim'') | reject(''eq'', '''') | map(''int'') | list }}'
     settings:
     - entity: select.vacuum_cleangenius
       option: routine_cleaning
