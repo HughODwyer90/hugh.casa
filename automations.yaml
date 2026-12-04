@@ -6244,15 +6244,6 @@
       - action: scene.turn_on
         target:
           entity_id: scene.gym_0_gym_off
-      - action: persistent_notification.create
-        data:
-          title: Gym watchdog
-          message: 'Gym turned off at {{ now().strftime(''%H:%M'') }}. Trigger: {{
-            trigger.id }}. mmWave was {{ states(''binary_sensor.gym_motion_occupancy_1'')
-            }} since {{ as_local(states.binary_sensor.gym_motion_occupancy_1.last_changed).strftime(''%H:%M'')
-            }}.
-
-            '
     - conditions:
       - condition: state
         entity_id: switch.gym_lights
