@@ -6174,13 +6174,13 @@
       - condition: template
         value_template: "{{ is_state('binary_sensor.gym_motion_occupancy_1', 'off')\n
           \  and now() - states.binary_sensor.gym_motion_occupancy_1.last_changed\n
-          \      >= timedelta(seconds=30)\n   and not is_state('binary_sensor.gym_tv_on',
+          \      >= timedelta(seconds=30)\n   and not is_state('binary_sensor.gym_tv',
           'on') }}\n"
       sequence:
       - variables:
           visit_minutes: '{% set entered = state_attr(''input_datetime.gym_entered'',
             ''timestamp'') | float(0) %} {% set mmwave_clear = as_timestamp(states.binary_sensor.gym_motion_occupancy_1.last_changed)
-            %} {% set tv_changed = as_timestamp(states.binary_sensor.gym_tv_on.last_changed,
+            %} {% set tv_changed = as_timestamp(states.binary_sensor.gym_tv.last_changed,
             0) %} {% set left = [mmwave_clear, tv_changed] | max %} {{ ((left - entered)
             / 60) | round(1) }}
 
