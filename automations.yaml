@@ -6110,9 +6110,12 @@
       seconds: 30
     id: exit
   - trigger: state
-    entity_id: binary_sensor.gym_tv_on
-    from: 'on'
-    to: 'off'
+    entity_id:
+    - binary_sensor.gym_tv
+    from:
+    - 'on'
+    to:
+    - 'off'
     id: tv_off
   conditions:
   - condition: not
