@@ -663,16 +663,9 @@
     entity_id: binary_sensor.philips_sonicare_toothbrush
     to: 'on'
   conditions:
-  - condition: or
-    conditions:
-    - condition: numeric_state
-      entity_id: sensor.hugh_room_presence_temperature
-      below: 17
-    - condition: template
-      value_template: '{{ now().month in [10, 11, 12, 1, 2] }}'
-    - condition: numeric_state
-      entity_id: sensor.weather_feels_like_temperature
-      below: 15
+  - condition: numeric_state
+    entity_id: sensor.hugh_room_presence_temperature
+    below: 15
   - condition: or
     conditions:
     - condition: trigger
