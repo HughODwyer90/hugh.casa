@@ -6078,12 +6078,13 @@
   mode: restart
 - id: '1790791911507'
   alias: Gym Occupancy
-  description: Door opening or mmWave presence starts or resumes a visit. The visit
-    ends when the mmWave has been clear for 30 s and the TV is off; if the TV is still
-    on, it ends when the TV turns off with the mmWave clear for 30 s. A clear followed
-    by presence within 3 min is a false clear and the visit continues. Visit length
-    runs from arrival to the later of the mmWave clear and the TV turning off. Fan
-    runs during visits, then for 30 min after visits of 5 min or more.
+  description: Door opening or mmWave presence starts or resumes a visit. An open
+    door always counts as occupied. The visit ends once the door is closed, the TV
+    is off and the mmWave has been clear for 30 s. If the door closes last, it must
+    stay closed for 30 s. A clear followed by presence within 3 min is a false clear
+    and the visit continues. Visit length runs from arrival to the latest of the mmWave
+    clear, the TV turning off and the door closing. Fan runs during visits, then for
+    30 min after visits of 5 min or more.
   triggers:
   - trigger: state
     entity_id: binary_sensor.gym_door_contact
@@ -6110,6 +6111,13 @@
     to:
     - 'off'
     id: tv_off
+  - trigger: state
+    entity_id: binary_sensor.gym_door_contact
+    from: 'on'
+    to: 'off'
+    for:
+      seconds: 30
+    id: door_closed
   conditions:
   - condition: not
     conditions:
@@ -6161,6 +6169,7 @@
         id:
         - exit
         - tv_off
+        - door_closed
       - condition: state
         entity_id: switch.gym_lights
         state: 'on'
@@ -6168,14 +6177,15 @@
         value_template: "{{ is_state('binary_sensor.gym_motion_occupancy_1', 'off')\n
           \  and now() - states.binary_sensor.gym_motion_occupancy_1.last_changed\n
           \      >= timedelta(seconds=30)\n   and not is_state('binary_sensor.gym_tv',
-          'on') }}\n"
+          'on')\n   and not is_state('binary_sensor.gym_door_contact', 'on') }}\n"
       sequence:
       - variables:
           visit_minutes: '{% set entered = state_attr(''input_datetime.gym_entered'',
             ''timestamp'') | float(0) %} {% set mmwave_clear = as_timestamp(states.binary_sensor.gym_motion_occupancy_1.last_changed)
             %} {% set tv_changed = as_timestamp(states.binary_sensor.gym_tv.last_changed,
-            0) %} {% set left = [mmwave_clear, tv_changed] | max %} {{ ((left - entered)
-            / 60) | round(1) }}
+            0) %} {% set door_changed = as_timestamp(states.binary_sensor.gym_door_contact.last_changed,
+            0) %} {% set left = [mmwave_clear, tv_changed, door_changed] | max %}
+            {{ ((left - entered) / 60) | round(1) }}
 
             '
       - action: scene.turn_on
