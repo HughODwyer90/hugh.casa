@@ -6081,10 +6081,12 @@
   description: Door opening or mmWave presence starts or resumes a visit. An open
     door always counts as occupied. The visit ends once the door is closed, the TV
     is off and the mmWave has been clear for 30 s. If the door closes last, it must
-    stay closed for 30 s. A clear followed by presence within 3 min is a false clear
-    and the visit continues. Visit length runs from arrival to the latest of the mmWave
-    clear, the TV turning off and the door closing. Fan runs during visits, then for
-    30 min after visits of 5 min or more.
+    stay closed for 30 s. Presence with the door closed within 60 min of a clear resumes
+    the visit, unless the door closed just before the clear (left the room). After
+    60 min, presence with the door closed is treated as a false trigger and ignored.
+    Visit length runs from arrival to the latest of the mmWave clear, the TV turning
+    off and the door closing. Fan runs during visits, then for 30 min after visits
+    of 5 min or more.
   triggers:
   - trigger: state
     entity_id: binary_sensor.gym_door_contact
@@ -6128,8 +6130,12 @@
   - variables:
       lights_off: '{{ is_state(''switch.gym_lights'', ''off'') }}'
       door_open: '{{ is_state(''binary_sensor.gym_door_contact'', ''on'') }}'
-      recent_clear: "{{ is_state('switch.gym_lights', 'off')\n   and now() - states.switch.gym_lights.last_changed
-        < timedelta(minutes=3) }}\n"
+      mins_off: '{{ (now() - states.switch.gym_lights.last_changed).total_seconds()
+        / 60 }}
+
+        '
+      recent_clear: '{{ lights_off and mins_off < 3 }}'
+      maybe_inside: '{{ lights_off and mins_off < 60 }}'
       left_before_clear: "{{ is_state('binary_sensor.gym_door_contact', 'off')\n   and
         states.switch.gym_lights.last_changed\n       - states.binary_sensor.gym_door_contact.last_changed\n
         \      < timedelta(minutes=2) }}\n"
@@ -6137,13 +6143,13 @@
     - conditions:
       - condition: template
         value_template: "{{ trigger.id == 'entry'\n   or (trigger.id == 'presence'
-          and lights_off\n       and (door_open\n            or (recent_clear and
-          not left_before_clear)\n            or (not recent_clear and is_state('switch.gym_fan',
-          'off')))) }}\n"
+          and lights_off\n       and (door_open\n            or (maybe_inside and
+          not left_before_clear))) }}\n"
       sequence:
       - if:
         - condition: template
-          value_template: '{{ lights_off and not recent_clear }}'
+          value_template: "{{ lights_off and not (recent_clear\n   or (trigger.id
+            == 'presence' and maybe_inside\n       and not left_before_clear)) }}\n"
         then:
         - action: input_datetime.set_datetime
           target:
