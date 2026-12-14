@@ -6078,15 +6078,18 @@
   mode: restart
 - id: '1790791911507'
   alias: Gym Occupancy
-  description: Door opening or mmWave presence starts or resumes a visit. An open
-    door always counts as occupied. The visit ends once the door is closed, the TV
-    is off and the mmWave has been clear for 30 s. If the door closes last, it must
-    stay closed for 30 s. Presence with the door closed within 60 min of a clear resumes
-    the visit, unless the door closed just before the clear (left the room). After
-    60 min, presence with the door closed is treated as a false trigger and ignored.
-    Visit length runs from arrival to the latest of the mmWave clear, the TV turning
-    off and the door closing. Fan runs during visits, then for 30 min after visits
-    of 5 min or more.
+  description: Door opening or mmWave activity turning active starts or resumes a
+    visit. An open door always counts as occupied. The visit ends once the door is
+    closed, the TV is off and the mmWave has been clear for 30 s. If the door closes
+    last, it must stay closed for 30 s. The visit also ends, whatever the mmWave says,
+    when the TV turns off and the door then closes within 10 min, when the mmWave
+    shows occupied but has not been active for 15 min, or when it has been unavailable
+    for 5 min (with a notification). Presence with the door closed within 60 min of
+    a clear resumes the visit, unless the door closed just before the clear (left
+    the room). After 60 min, presence with the door closed is treated as a false trigger
+    and ignored. Visit length runs from arrival to the latest of the mmWave clear,
+    the TV turning off and the door closing. Fan runs during visits, then for 30 min
+    after visits of 5 min or more.
   triggers:
   - trigger: state
     entity_id: binary_sensor.gym_door_contact
@@ -6094,9 +6097,8 @@
     to: 'on'
     id: entry
   - trigger: state
-    entity_id: binary_sensor.gym_motion_occupancy_1
-    from: 'off'
-    to: 'on'
+    entity_id: sensor.gym_motion_activity_state
+    to: active
     id: presence
   - trigger: state
     entity_id: binary_sensor.gym_motion_occupancy_1
@@ -6120,6 +6122,19 @@
     for:
       seconds: 30
     id: door_closed
+  - trigger: state
+    entity_id: binary_sensor.gym_recent_movement
+    from: 'on'
+    to: 'off'
+    id: stuck
+  - trigger: state
+    entity_id: binary_sensor.gym_motion_occupancy_1
+    to:
+    - unavailable
+    - unknown
+    for:
+      minutes: 5
+    id: stuck
   conditions:
   - condition: not
     conditions:
@@ -6139,6 +6154,16 @@
       left_before_clear: "{{ is_state('binary_sensor.gym_door_contact', 'off')\n   and
         states.switch.gym_lights.last_changed\n       - states.binary_sensor.gym_door_contact.last_changed\n
         \      < timedelta(minutes=2) }}\n"
+      mmwave_clear: "{% set m = states.binary_sensor.gym_motion_occupancy_1 %}\n{{
+        m.state == 'off'\n   and now() - m.last_changed >= timedelta(seconds=30) }}\n"
+      mmwave_faulty: "{% set m = states.binary_sensor.gym_motion_occupancy_1 %}\n{{
+        (m.state in ['unavailable', 'unknown']\n    and now() - m.last_changed >=
+        timedelta(minutes=5))\n   or (m.state == 'on'\n       and is_state('binary_sensor.gym_recent_movement',
+        'off')) }}\n"
+      tv_then_door: "{% set tv = states.binary_sensor.gym_tv %}\n{% set door = states.binary_sensor.gym_door_contact
+        %}\n{% set gap = door.last_changed - tv.last_changed %}\n{{ tv.state == 'off'
+        and door.state == 'off'\n   and gap >= timedelta(0) and gap <= timedelta(minutes=10)
+        }}\n"
   - choose:
     - conditions:
       - condition: template
@@ -6176,14 +6201,14 @@
         - exit
         - tv_off
         - door_closed
+        - stuck
       - condition: state
         entity_id: switch.gym_lights
         state: 'on'
       - condition: template
-        value_template: "{{ is_state('binary_sensor.gym_motion_occupancy_1', 'off')\n
-          \  and now() - states.binary_sensor.gym_motion_occupancy_1.last_changed\n
-          \      >= timedelta(seconds=30)\n   and not is_state('binary_sensor.gym_tv',
-          'on')\n   and not is_state('binary_sensor.gym_door_contact', 'on') }}\n"
+        value_template: "{{ (mmwave_clear or tv_then_door or mmwave_faulty)\n   and
+          not is_state('binary_sensor.gym_tv', 'on')\n   and not is_state('binary_sensor.gym_door_contact',
+          'on') }}\n"
       sequence:
       - variables:
           visit_minutes: '{% set entered = state_attr(''input_datetime.gym_entered'',
@@ -6197,6 +6222,17 @@
       - action: scene.turn_on
         target:
           entity_id: scene.gym_0_gym_off
+      - if:
+        - condition: template
+          value_template: '{{ not mmwave_clear }}'
+        then:
+        - action: persistent_notification.create
+          data:
+            notification_id: gym_mmwave_check
+            title: Gym mmWave check
+            message: 'Gym visit ended without the mmWave clearing ({{ ''TV off then
+              door closed'' if tv_then_door else ''sensor stuck or unavailable'' }}).
+              Sensor state: {{ states(''binary_sensor.gym_motion_occupancy_1'') }}.'
       - if:
         - condition: template
           value_template: '{{ visit_minutes | float(0) >= 5 }}'
@@ -6213,7 +6249,7 @@
           target:
             entity_id: number.gym_fan_countdown_to_turn_off
           data:
-            value: 1800
+            value: 1200
   mode: queued
   max: 10
   trace:
