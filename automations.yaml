@@ -6123,9 +6123,10 @@
       seconds: 30
     id: door_closed
   - trigger: state
-    entity_id: binary_sensor.gym_recent_movement
-    from: 'on'
-    to: 'off'
+    entity_id:
+    - binary_sensor.gym_recent_movement
+    to:
+    - 'off'
     id: stuck
   - trigger: state
     entity_id: binary_sensor.gym_motion_occupancy_1
