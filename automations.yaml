@@ -6080,7 +6080,7 @@
   alias: Gym Occupancy
   description: 'Follows binary_sensor.gym_occupied. Visit starts: gym scene and fan
     on, fan countdown cleared. Visit ends: gym off scene, a notification if the mmWave
-    never cleared, and the fan for 30 min after visits of 5 min or more.'
+    looked stuck or unavailable, and the fan for 30 min after visits of 5 min or more.'
   triggers:
   - trigger: state
     entity_id: binary_sensor.gym_occupied
@@ -6124,7 +6124,7 @@
           entity_id: scene.gym_0_gym_off
       - if:
         - condition: template
-          value_template: '{{ end_reason != ''mmwave clear'' }}'
+          value_template: '{{ end_reason == ''mmwave stuck or unavailable'' }}'
         then:
         - action: persistent_notification.create
           data:
