@@ -484,29 +484,23 @@ update_esphome_devices:
   alias: Update ESPHome Devices
   mode: single
   sequence:
-  - if:
-    - condition: template
-      value_template: '{{ state_attr(''sensor.esphome_pending_updates'', ''entity_ids'')
-        | count > 0 }}
-
-        '
-    then:
-    - repeat:
-        for_each: '{{ state_attr(''sensor.esphome_pending_updates'', ''entity_ids'')
-          }}
-
-          '
-        sequence:
-        - action: update.install
-          target:
-            entity_id: '{{ repeat.item }}'
-          continue_on_error: true
-          data: {}
-        - wait_template: '{{ is_state(repeat.item, ''off'') }}'
-          timeout: 00:02:00
-          continue_on_timeout: true
+  - variables:
+      pending: '{{ state_attr(''sensor.esphome_pending_updates'', ''entity_ids'')
+        or [] }}'
+  - condition: template
+    value_template: '{{ pending | count > 0 }}'
+  - repeat:
+      for_each: '{{ pending }}'
+      sequence:
+      - action: update.install
+        target:
+          entity_id: '{{ repeat.item }}'
+        continue_on_error: true
+      - wait_template: '{{ is_state(repeat.item, ''off'') }}'
+        timeout: 00:05:00
+        continue_on_timeout: true
+  - delay: 00:00:30
   - action: shell_command.update_ep1_psk
-    data: {}
 set_purifier_speed:
   alias: Set Purifier Speed
   description: Safely sets the purifier speed using custom sensor
