@@ -2141,14 +2141,18 @@
   mode: queued
 - id: '1727963833872'
   alias: Auto Update ESPHome Devices
-  description: Run the ESPHome update script daily at 6 AM or via button/manual run
+  description: Run the ESPHome update script daily at 6 AM, when updates appear, or
+    via button
   triggers:
   - id: daily
-    at: 06:00:00
     trigger: time
+    at: 06:00:00
   - id: manual
-    entity_id: input_button.update_esphome_devices
     trigger: state
+    entity_id: input_button.update_esphome_devices
+    not_from:
+    - unavailable
+    - unknown
   - id: update_available
     trigger: numeric_state
     entity_id: sensor.esphome_pending_updates
@@ -2156,15 +2160,15 @@
   conditions:
   - condition: or
     conditions:
-    - condition: template
-      value_template: '{{ trigger.id == ''manual'' }}'
+    - condition: trigger
+      id: manual
     - condition: time
       after: 06:00:00
       before: '23:00:00'
   actions:
   - action: script.update_esphome_devices
-    data: {}
   mode: single
+  max_exceeded: silent
 - id: '1728126796689'
   alias: IR Typhoon Restart HA
   description: 'This automation flashes the diffuser light red and reboots Home Assistant
